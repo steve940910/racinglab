@@ -121,6 +121,22 @@ nav.tabs{overflow-x:auto}
 .rhead{font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
 .rrow{padding:10px 24px;border-bottom:1px solid var(--bg);background:var(--row);box-shadow:inset 5px 0 0 var(--bar)}
 .rrow.dim{color:var(--muted)}
+.trch{display:block;width:100%;height:auto;margin-top:8px}
+.trch g.h:hover .ln{stroke:var(--text);stroke-width:2.4}
+.ttags{display:flex;flex-wrap:wrap;margin-top:2px}
+.ttag{display:inline-block;font-size:11px;line-height:1.55;padding:0 7px;border-radius:999px;margin:2px 4px 0 0;white-space:nowrap;font-weight:600;cursor:help}
+.ttag.pos{background:var(--status-bg);color:var(--status-fg)}
+.ttag.neg{background:var(--warn-bg);color:var(--warn-fg)}
+.tr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0 4px}
+.tr-stats .k{font-size:12px;color:var(--muted)}
+.tr-stats .v{font-size:18px;font-weight:700}
+.tr-tbl{overflow-x:auto;margin-top:8px}
+.tr-tbl table{border-collapse:collapse;width:100%;min-width:720px;font-size:13px}
+.tr-tbl th,.tr-tbl td{padding:6px;border-bottom:1px solid var(--line-soft);text-align:left;white-space:nowrap}
+.tr-tbl th{color:var(--muted);font-weight:500;font-size:12px}
+.tr-tbl .n{text-align:right}
+.tr-tbl tr.cur td{background:var(--status-bg)}
+.rrow[data-en]{cursor:pointer}
 .zz{font-size:12px;line-height:1.45;color:var(--muted);white-space:normal;margin-top:3px}
 .zz b{font-weight:600;color:var(--text)}
 .disc{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;background:var(--disc);color:var(--disc-fg)}
@@ -254,6 +270,7 @@ nav.tabs{overflow-x:auto}
         <section class="panel pad" id="secLanes" aria-label="預計走位"></section>
         <section class="panel pad" id="secBoard" aria-label="投注看板"></section>
         <section class="panel" id="secRank" aria-label="評分排名" style="padding:20px 0 8px"></section>
+        <section class="panel pad" id="secTrend" aria-label="DMR 走勢"></section>
         <section class="panel pad" id="secQimen" aria-label="奇門" style="border-color:var(--qimen-border);display:flex;flex-direction:column;gap:16px">
           <div style="display:flex;justify-content:flex-end">
             <div class="seg" role="group" aria-label="畫面">
@@ -1015,10 +1032,10 @@ function renderRank(race, A, lm) {
     if (i > 0) { const g = A.hs[i - 1].dmr - h.dmr; if (g >= 1.5) rows += `<div class="gaprow"><i></i><span class="num" style="font-size:13px;font-weight:600;color:var(--gap-text)">−${g.toFixed(1)}</span></div>`; }
     const lit = lm[h.no]; const top = h.place != null && h.place >= 1 && h.place <= 3;
     const bar = Math.max(4, Math.min(100, Math.round((h.dmr - lo) / Math.max(1, hi - lo) * 100)));
-    rows += `<div class="rgrid rrow rk-${h.rank}${h.rank === 'Low' ? ' dim' : ''}">
+    rows += `<div class="rgrid rrow rk-${h.rank}${h.rank === 'Low' ? ' dim' : ''}" data-en="${esc(trName(h))}">
       <span class="num muted" style="font-size:17px;font-weight:600">${h.pos}</span>
       <span class="disc${lit ? ' on' : ''}">${h.no}</span>
-      <span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:700;display:flex;align-items:center;gap:6px">${esc(h.ch || h.en)}${lit ? `<span class="ptag">${lit.join(' ')}</span>` : ''}</span><span class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.en)}</span>${h.zz ? `<span class="zz"><b>早著先機:</b>${esc(h.zz)}</span>` : ''}</span>
+      <span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:700;display:flex;align-items:center;gap:6px">${esc(h.ch || h.en)}${lit ? `<span class="ptag">${lit.join(' ')}</span>` : ''}</span><span class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(h.en)}</span>${h.zz ? `<span class="zz"><b>早著先機:</b>${esc(h.zz)}</span>` : ''}${tagHtml(h)}</span>
       <span class="tag">${RANK_TAG[h.rank] || h.rank}</span>
       <span style="display:flex;align-items:center;gap:10px"><span class="bar"><i style="width:${bar}%"></i></span><span class="num" style="font-size:19px;font-weight:700;width:46px;text-align:right">${h.dmr.toFixed(1)}</span></span>
       <span style="display:flex;flex-direction:column;line-height:1.25"><span class="num" style="font-size:16px;font-weight:600;color:${h.tir ? 'var(--tir)' : 'var(--faint)'}">${h.tir || h.tirWhy ? (h.tir >= 0 ? '+' : '') + h.tir.toFixed(1) : '—'}</span><span class="muted" style="font-size:12px">${esc(h.tirWhy)}</span></span>
@@ -1084,10 +1101,177 @@ function renderDividends(race) {
   $('secDiv').innerHTML = `<div class="sec-head" style="padding-bottom:6px"><h2>派彩</h2><span class="muted" style="font-size:12px">每 $10 注</span></div>${body}`;
 }
 
+// ---------- DMR 走勢(2026-11-28;由「馬匹 DMR 追蹤」頁搬入)----------
+// 往績:檔案模式由 S.races 自己計;線上模式用 GAS get_horse_runs(要新版 Apps Script)。
+// 標籤(按入三甲率評估,NOTES §19):穩定入位、溫和反彈、冷馬值搏(跑馬地)、DMR 大升。
+const TR = { cache: new Map(), noGas: false, sel: null, key: null, runs: null, tags: {}, idx: null, idxSize: -1 };
+const trName = (h) => String((h && h.en) || '').trim().toUpperCase();
+function trTirText(h) { const v = h.tir; const w = h.tirWhy || ''; if (!v && !w) return ''; return (v >= 0 ? '+' : '') + Number(v || 0).toFixed(1) + (w ? ' (' + w + ')' : ''); }
+function runsFromRaces(names) {
+  if (!TR.idx || TR.idxSize !== S.races.size) {
+    const idx = new Map();
+    for (const race of S.races.values()) {
+      const ran = race.horses.some((h) => (h.place != null && h.place > 0) || h.odds != null);
+      const pool = race.horses.filter((h) => !ran || (h.place != null && h.place > 0) || h.odds != null).slice().sort((a, b) => b.dmr - a.dmr || a.no - b.no);
+      for (const h of race.horses) {
+        const en = trName(h); if (!en) continue;
+        const rk = pool.indexOf(h);
+        if (!idx.has(en)) idx.set(en, []);
+        idx.get(en).push({ date: race.date, venue: race.venue, race: race.no, cls: race.cls, course: race.course, dist: race.dist, draw: h.draw,
+          dmr: h.dmr, rank: h.rank, tir: trTirText(h), style: h.style, pos: h.place > 0 ? h.place : null, odds: h.odds, drank: rk >= 0 ? rk + 1 : null, field: pool.length });
+      }
+    }
+    for (const a of idx.values()) a.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.race - y.race));
+    TR.idx = idx; TR.idxSize = S.races.size;
+  }
+  const out = {}; names.forEach((n) => { out[n] = TR.idx.get(n) || []; }); return out;
+}
+async function runsFromGas(names) {
+  const need = names.filter((n) => !TR.cache.has(n));
+  if (need.length) {
+    const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'get_horse_runs', names: need }) });
+    const d = await res.json();
+    if (d.result !== 'success') { if (/unknown action/.test(d.message || '')) TR.noGas = true; throw new Error(d.message || 'runs failed'); }
+    need.forEach((n) => TR.cache.set(n, (d.runs[n] || []).map((a) => ({ date: normDate(a[0]), venue: a[1], race: toNum(a[2]), cls: a[3], course: a[4], dist: toNum(a[5]),
+      draw: toNum(a[6]), dmr: toNum(a[7]), rank: normRank(a[8]), tir: a[9] || '', style: normStyle(a[10]), pos: toNum(a[11]), odds: toNum(a[12]), drank: toNum(a[13]), field: toNum(a[14]) }))));
+  }
+  const out = {}; names.forEach((n) => { out[n] = TR.cache.get(n) || []; }); return out;
+}
+function trPrev(race, en) {
+  const rs = (TR.runs && TR.runs[en]) || [];
+  let p = null; for (const r of rs) { if (r.date < race.date && r.pos != null) p = r; }
+  return p;
+}
+function computeTags(race) {
+  const A = analyse(race); const hv = isHV(race.venue); TR.tags = {};
+  for (const h of A.hs) {
+    const p = trPrev(race, trName(h)); if (!p) continue;
+    const dd = p.dmr != null ? h.dmr - p.dmr : null; const t = [];
+    if (p.drank && p.drank <= 3 && p.pos <= 3) t.push(['穩定入位', 'pos', '上仗 DMR 頭 3 又入三甲:入三甲 39%,比同 DMR 排名高 17%(派彩通常細)']);
+    if (h.pos >= 4 && h.pos <= 6 && dd != null && dd >= 1 && dd < 4) t.push(['溫和反彈', 'pos', '今仗 DMR 排 4–6、比上仗升 1–4 分:入三甲 32%,比同排名高 8%;跑馬地冷門最明顯']);
+    if (hv && h.pos <= 6 && p.pos >= 8 && (h.odds == null || h.odds >= 10)) t.push(['冷馬值搏', 'pos', '跑馬地、DMR 頭 6、上仗第 8 或以後、10 倍以上:入三甲 23%,市場預期約 14%']);
+    if (h.pos <= 6 && dd != null && dd >= 4) t.push(['DMR 大升', 'neg', 'DMR 頭 6 而比上仗升 4 分以上:入三甲 31%,比同排名低 9%' + (!hv ? ';沙田 20 倍以上今季 0/32 入三甲' : '')]);
+    if (t.length) TR.tags[h.no] = t;
+  }
+}
+function tagHtml(h) {
+  const t = TR.key === key(S.race.date, S.race.no) ? TR.tags[h.no] : null; if (!t) return '';
+  return `<span class="ttags">${t.map(([n, c, tip]) => `<span class="ttag ${c}" title="${esc(tip)}">${n}</span>`).join('')}</span>`;
+}
+const trPosColor = (p) => (p == null ? 'var(--line)' : p === 1 ? 'var(--lit)' : p <= 3 ? 'var(--tir)' : 'var(--faint)');
+const trStep = (range, px) => [1, 2, 4, 5, 10, 20, 25, 50].find((s) => px / (range / s) >= 20) || 50;
+async function loadTrend(race) {
+  const k = key(race.date, race.no); TR.key = k; TR.runs = null; TR.tags = {};
+  const sec = $('secTrend'); if (!sec) return;
+  sec.innerHTML = `<div class="sec-head"><h2>DMR 走勢</h2></div><p class="muted" style="font-size:13px">載入緊往績…</p>`;
+  const names = [...new Set(race.horses.map(trName).filter(Boolean))];
+  try {
+    const runs = S.source === 'gas' ? await runsFromGas(names) : runsFromRaces(names);
+    if (TR.key !== k) return;
+    TR.runs = runs; computeTags(race);
+    renderRank(race, analyse(race), litMap());
+    if (TR.sel && !names.includes(TR.sel)) TR.sel = null;
+    renderTrend(race);
+  } catch (e) {
+    console.warn('trend', e); if (TR.key !== k) return;
+    sec.innerHTML = `<div class="sec-head"><h2>DMR 走勢</h2></div><p class="muted" style="font-size:13px">${TR.noGas ? '線上 Apps Script 未更新:要喺 Apps Script 部署新版本(get_horse_runs)先有 DMR 走勢。開資料庫檔案模式可以即刻用。' : '載入唔到往績(線上連線問題),撳重新載入再試。'}</p>`;
+  }
+}
+function renderTrend(race) {
+  const sec = $('secTrend'); if (!sec || !TR.runs) return;
+  const done = race.horses.some((h) => h.place != null && h.place > 0);
+  sec.innerHTML = `<div class="sec-head"><h2>DMR 走勢</h2><div class="legend">${done ? '<span><i style="background:var(--lit)"></i>頭馬</span><span><i style="background:var(--tir)"></i>2–3 名</span><span><i style="background:var(--faint)"></i>4 名或以後</span>' : ''}</div></div>
+    <svg class="trch" id="trField" role="img" aria-label="同場馬近 6 仗 DMR 走勢"></svg>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">每條線係一匹馬最近 6 仗 DMR,最右係呢場;右邊圓圈係馬號${done ? '(顏色 = 呢場名次)' : ''}。撳線或者評分排名嘅馬睇單匹往績。</p>
+    <div id="trHorse"></div>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">標籤按入三甲率評估(4–11 月 4,452 次出賽):<b>穩定入位</b> 39% · <b>溫和反彈</b> 32% · <b>冷馬值搏</b>(跑馬地,≥10 倍)23% · <b>DMR 大升</b> 31%(偏低)。撳標籤睇詳情。只供參考。</p>`;
+  drawTrendField(race);
+  if (TR.sel) renderTrendHorse(race);
+}
+function drawTrendField(race) {
+  const svg = $('trField'); if (!svg) return;
+  const W = Math.max(300, Math.round(svg.parentNode.clientWidth || 640)), H = Math.round(Math.min(340, Math.max(240, W * 0.5)));
+  const L = 34, R = 46, T = 14, B = 26, N = 6;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const series = race.horses.map((h) => {
+    const rs = ((TR.runs && TR.runs[trName(h)]) || []).filter((r) => r.date < race.date && r.pos != null && r.dmr != null).slice(-(N - 1));
+    return { h, en: trName(h), pts: [...rs.map((r) => r.dmr), h.dmr].filter((v) => v != null) };
+  }).filter((s) => s.pts.length);
+  if (!series.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--muted)" font-size="13">冇往績</text>`; return; }
+  const all = series.flatMap((s) => s.pts); const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
+  const xs = (i) => L + i * (W - L - R) / (N - 1), ys = (v) => T + (hi - v) / Math.max(1, hi - lo) * (H - T - B);
+  let g = ''; const step = trStep(hi - lo, H - T - B);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { const y = ys(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line-soft)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${v}</text>`; }
+  const lab = ['上5仗', '上4仗', '上3仗', '上2仗', '上仗', '呢場'];
+  for (let i = 0; i < N; i++) { if (W < 380 && i % 2 === 1 && i !== N - 1) continue; g += `<text x="${xs(i)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${lab[i]}</text>`; }
+  const sel = TR.sel;
+  const ends = series.map((s) => ({ en: s.en, y: ys(s.pts[s.pts.length - 1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  const over = ends.length ? ends[ends.length - 1].y - (H - B + 4) : 0; if (over > 0) ends.forEach((e) => { e.y -= over; });
+  const endY = new Map(ends.map((e) => [e.en, e.y]));
+  for (const s of series.slice().sort((a, b) => (a.en === sel) - (b.en === sel))) {
+    const isSel = s.en === sel, k = s.pts.length, off = N - k;
+    const d = s.pts.map((v, i) => (i ? 'L' : 'M') + xs(off + i).toFixed(1) + ',' + ys(v).toFixed(1)).join('');
+    const stroke = isSel ? 'var(--primary)' : (sel ? 'var(--line)' : 'var(--faint)');
+    const ex = xs(N - 1), ey = ys(s.pts[k - 1]), ly = endY.get(s.en);
+    const tip = `${s.h.no} ${s.h.ch || s.h.en}:` + s.pts.map((v) => v.toFixed(1)).join(' → ') + (s.h.place > 0 ? ` · 名次 ${s.h.place}` : '');
+    g += `<g class="h" data-en="${esc(s.en)}" style="cursor:pointer"><title>${esc(tip)}</title><path class="ln" d="${d}" fill="none" stroke="${stroke}" stroke-width="${isSel ? 3 : 1.6}" stroke-linejoin="round" stroke-linecap="round"/>`
+      + s.pts.map((v, i) => `<circle cx="${xs(off + i)}" cy="${ys(v)}" r="${isSel ? 3.5 : 2.2}" fill="${stroke}"/>`).join('')
+      + `<line x1="${ex + 3}" x2="${ex + 14}" y1="${ey}" y2="${ly}" stroke="var(--line)"/><circle cx="${ex + 24}" cy="${ly}" r="8.5" fill="${trPosColor(s.h.place > 0 ? s.h.place : null)}" stroke="${isSel ? 'var(--primary)' : 'none'}" stroke-width="2"/>`
+      + `<text x="${ex + 24}" y="${ly + 3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--bg)">${s.h.no}</text><path d="${d}" fill="none" stroke="transparent" stroke-width="12"/></g>`;
+  }
+  svg.innerHTML = g;
+}
+function renderTrendHorse(race) {
+  const box = $('trHorse'); if (!box) return;
+  const en = TR.sel; const rs = (TR.runs && TR.runs[en]) || []; const h = race.horses.find((x) => trName(x) === en);
+  if (!rs.length) { box.innerHTML = ''; return; }
+  const ran = rs.filter((r) => r.pos != null); const wins = ran.filter((r) => r.pos === 1).length, top3 = ran.filter((r) => r.pos <= 3).length;
+  const dm = rs.filter((r) => r.dmr != null); const avg = dm.length ? dm.reduce((a, r) => a + r.dmr, 0) / dm.length : null; const best = dm.length ? Math.max(...dm.map((r) => r.dmr)) : null;
+  const rk = ran.filter((r) => r.drank); const avgRk = rk.length ? rk.reduce((a, r) => a + r.drank, 0) / rk.length : null;
+  const f1 = (v) => (v == null ? '—' : Number(v).toFixed(1).replace(/\.0$/, ''));
+  const stats = [['出賽', ran.length], ['頭馬 / 三甲', `${wins} / ${top3}`], ['入三甲率', ran.length ? Math.round(top3 / ran.length * 100) + '%' : '—'], ['平均 / 最高 DMR', `${f1(avg)} / ${f1(best)}`], ['平均場內排名', f1(avgRk)]];
+  const rows = rs.slice().reverse().map((r) => `<tr${r.date === race.date && r.race === race.no ? ' class="cur"' : ''}><td>${esc(r.date)}</td><td>${esc(venueZh(r.venue))}</td><td class="n">${r.race}</td><td>${esc(classZh(r.cls, true))}</td><td class="n">${r.dist ?? ''}</td><td>${esc(courseZh(r.course))}</td><td class="n">${r.draw ?? '—'}</td><td class="n">${f1(r.dmr)}</td><td class="n">${r.drank ? r.drank + '<span class="muted"> / ' + r.field + '</span>' : '—'}</td><td>${esc(RANK_TAG[r.rank] || r.rank || '—')}</td><td>${esc(r.tir || '—')}</td><td>${esc(STYLE_ZH[r.style] || '—')}</td><td class="n"><span class="place${r.pos != null && r.pos <= 3 ? ' top' : ''}">${r.pos ?? '—'}</span></td><td class="n">${fmtNum(r.odds)}</td></tr>`).join('');
+  box.innerHTML = `<div class="tr-horse"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:16px"><span class="disc">${h ? h.no : ''}</span><b style="font-size:18px">${esc((h && h.ch) || en)}</b><span class="muted" style="font-size:12px">${esc(en)}</span>${h ? tagHtml(h) : ''}</div>
+    <div class="tr-stats">${stats.map(([k, v]) => `<div><div class="k">${k}</div><div class="v num">${v}</div></div>`).join('')}</div>
+    <svg class="trch" id="trChart" role="img" aria-label="DMR 同名次走勢"></svg>
+    <div class="tr-tbl"><table><thead><tr><th>日期</th><th>場地</th><th class="n">場</th><th>班次</th><th class="n">路程</th><th>賽道</th><th class="n">檔</th><th class="n">DMR</th><th class="n">場內排名</th><th>評級</th><th>TIR</th><th>跑法</th><th class="n">名次</th><th class="n">賠率</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  drawTrendHorse(rs, race);
+}
+function drawTrendHorse(rs, race) {
+  const svg = $('trChart'); if (!svg) return; const pts = rs.filter((r) => r.dmr != null); const n = pts.length;
+  const W = Math.max(300, Math.round(svg.parentNode.clientWidth || 640)), H = Math.round(Math.min(300, Math.max(230, W * 0.45))), L = 34, R = 16, T = 22, mid = Math.round(H * 0.6), B = 24;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!n) { svg.innerHTML = ''; return; }
+  const lo = Math.floor(Math.min(...pts.map((r) => r.dmr)) - 2), hi = Math.ceil(Math.max(...pts.map((r) => r.dmr)) + 2);
+  const sp = n > 1 ? (W - L - R - 12) / (n - 1) : 0; const xs = (i) => (n === 1 ? (L + W - R) / 2 : L + 6 + i * sp); const ys = (v) => T + (hi - v) / Math.max(1, hi - lo) * (mid - T - 16);
+  const pTop = mid + 12, pBot = H - B - 6; const yp = (p) => pTop + (Math.min(p, 14) - 1) / 13 * (pBot - pTop);
+  let g = ''; const step = trStep(hi - lo, mid - T - 16);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { const y = ys(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line-soft)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${v}</text>`; }
+  [1, 5, 10, 14].forEach((p) => { const y = yp(p); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line-soft)" stroke-dasharray="2 4"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${p}</text>`; });
+  g += `<text x="2" y="12" font-size="11" fill="var(--muted)">DMR</text><text x="2" y="${pTop - 6}" font-size="11" fill="var(--muted)">名次</text>`;
+  g += `<path d="${pts.map((r, i) => (i ? 'L' : 'M') + xs(i).toFixed(1) + ',' + ys(r.dmr).toFixed(1)).join('')}" fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const every = Math.max(1, Math.ceil(40 / (sp || 40)));
+  pts.forEach((r, i) => {
+    const cx = xs(i), cy = ys(r.dmr), cur = r.date === race.date && r.race === race.no;
+    g += `<g><title>${esc(`${r.date} ${venueZh(r.venue)} R${r.race} · DMR ${r.dmr.toFixed(1)}${r.drank ? `(場內第 ${r.drank})` : ''} · 名次 ${r.pos ?? '—'}${r.odds ? ` · ${r.odds} 倍` : ''}`)}</title><circle cx="${cx}" cy="${cy}" r="${cur ? 5 : 3.6}" fill="${cur ? 'var(--primary)' : 'var(--panel)'}" stroke="var(--primary)" stroke-width="2"/>`;
+    if (sp >= 32 || i === n - 1) g += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="10.5" fill="var(--text)">${r.dmr.toFixed(1).replace(/\.0$/, '')}</text>`;
+    if (r.pos != null) { const py = yp(r.pos); g += `<line x1="${cx}" x2="${cx}" y1="${pBot}" y2="${py}" stroke="${trPosColor(r.pos)}" stroke-width="2"/><circle cx="${cx}" cy="${py}" r="8" fill="${trPosColor(r.pos)}"/><text x="${cx}" y="${py + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--bg)">${r.pos}</text>`; }
+    if (i % every === 0 || i === n - 1) g += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(r.date.slice(5))}</text>`;
+    g += '</g>';
+  });
+  svg.innerHTML = g;
+}
+function trSelect(en, scroll) {
+  TR.sel = en; if (!S.race) return; drawTrendField(S.race); renderTrendHorse(S.race);
+  if (scroll) { try { $('secTrend').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) {} }
+}
+
 function renderRace() {
   const race = S.race; if (!race) return;
   const A = analyse(race); const lm = litMap();
   renderCard(race, A); renderLanes(race, A, lm); renderBoard(race, A, lm); renderRank(race, A, lm); renderQimen(race, A, lm); renderResults(race, A, lm); renderDividends(race);
+  loadTrend(race);
 }
 function renderLit() { // 奇門著燈改變時,只重畫受影響部分
   const race = S.race; if (!race) return;
@@ -1151,6 +1335,9 @@ function bind() {
   $('daySel').addEventListener('change', (e) => selectDay(e.target.value));
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) selectRace(S.date, +b.dataset.no); });
   $('emptyState').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; if (b.dataset.act === 'gas') loadGas(); else $('fileIn').click(); });
+  $('secTrend').addEventListener('click', (e) => { const g = e.target.closest('g.h[data-en]'); if (g) trSelect(g.dataset.en, false); });
+  $('secRank').addEventListener('click', (e) => { if (e.target.closest('.ttag')) return; const r = e.target.closest('.rrow[data-en]'); if (r && r.dataset.en) trSelect(r.dataset.en, true); });
+  let trRz = null; window.addEventListener('resize', () => { clearTimeout(trRz); trRz = setTimeout(() => { if (S.race && TR.runs) { drawTrendField(S.race); if (TR.sel) renderTrendHorse(S.race); } }, 150); });
   $('secQimen').addEventListener('click', (e) => {
     const sc = e.target.closest('[data-scene]'); if (sc) { S.scene = sc.dataset.scene; renderLit(); return; }
     const hit = e.target.closest('[data-palace]'); if (hit) { const p = hit.dataset.palace; S.lit.has(p) ? S.lit.delete(p) : S.lit.add(p); renderLit(); }
@@ -1160,7 +1347,7 @@ function bind() {
 applyTheme(); bind();
 $('btnQimen').setAttribute('aria-pressed', String(S.showQimen)); $('qimenLbl').textContent = S.showQimen ? '奇門:顯示中' : '奇門';
 if (LS.get('rl.source') === 'file' && loadCache(true)) { /* 用上次開過嘅檔案 */ } else loadGas();
-window.__RL = { S, fromWorkbook, fromDashboardJson, openFile, analyse };
+window.__RL = { S, TR, fromWorkbook, fromDashboardJson, openFile, analyse };
 })();
 </script>
 </body>
